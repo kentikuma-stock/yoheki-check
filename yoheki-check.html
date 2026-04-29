@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我が家の擁壁チェック</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#1D9E75;--green-light:#E1F5EE;--green-mid:#9FE1CB;--green-dark:#085041;
+  --text:#1a1a1a;--text-muted:#666;--text-hint:#999;
+  --bg:#fff;--bg-2:#f7f7f5;--bg-3:#f0efe9;
+  --border:rgba(0,0,0,0.1);--border-md:rgba(0,0,0,0.18);
+  --red:#E24B4A;--red-light:#FCEBEB;--red-dark:#501313;
+  --amber:#EF9F27;--amber-light:#FAEEDA;--amber-dark:#633806;
+  --blue:#378ADD;--blue-light:#E6F1FB;
+  --radius:12px;--radius-sm:8px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --text:#e8e6de;--text-muted:#9c9a92;--text-hint:#666;
+    --bg:#1e1e1c;--bg-2:#272725;--bg-3:#2e2e2b;
+    --border:rgba(255,255,255,0.1);--border-md:rgba(255,255,255,0.18);
+    --green-light:#0a2e22;--green-mid:#0f4a35;--green-dark:#9FE1CB;
+    --red-light:#2a1010;--red-dark:#F09595;
+    --amber-light:#2a1e08;--amber-dark:#FAC775;
+    --blue-light:#0a1e30;
+  }
+}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{
+  font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic',sans-serif;
+  background:var(--bg-3);color:var(--text);line-height:1.7;
+  min-height:100vh;
+}
+.page{max-width:560px;margin:0 auto;padding:1.5rem 1rem 4rem}
+
+/* header */
+.site-header{text-align:center;margin-bottom:2rem;padding-top:1rem}
+.site-header h1{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--text);margin-bottom:.25rem}
+.site-header p{font-size:13px;color:var(--text-muted)}
+
+/* card */
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
+
+/* progress */
+.pbar-wrap{height:3px;background:var(--border);border-radius:2px;margin-bottom:1.5rem}
+.pbar-fill{height:3px;background:var(--green);border-radius:2px;transition:width .4s cubic-bezier(.4,0,.2,1)}
+
+/* step */
+.step{display:none}.step.active{display:block}
+.step-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:20px;background:var(--green-light);color:var(--green-dark);margin-bottom:.75rem;font-weight:500}
+.step-title{font-size:20px;font-weight:700;color:var(--text);margin-bottom:.4rem;letter-spacing:-.02em}
+.step-desc{font-size:14px;color:var(--text-muted);margin-bottom:1.25rem;line-height:1.65}
+
+/* alert boxes */
+.box-warn{background:var(--amber-light);border:.5px solid var(--amber);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1.25rem}
+.box-warn p{font-size:13px;color:var(--amber-dark);line-height:1.65}
+.box-ng{background:var(--red-light);border:.5px solid var(--red);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1.25rem}
+.box-ng p{font-size:13px;color:var(--red-dark);line-height:1.65}
+
+/* options */
+.q-label{font-size:14px;font-weight:600;color:var(--text);margin:1.25rem 0 8px;letter-spacing:-.01em}
+.opts{display:flex;flex-direction:column;gap:6px;margin-bottom:.25rem}
+.opt{display:flex;align-items:stretch;background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius);cursor:pointer;text-align:left;transition:border-color .15s,background .15s;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.opt:hover{border-color:var(--border-md);background:var(--bg-2)}
+.opt:active{transform:scale(.99)}
+.opt.sel{border-color:var(--green);background:var(--green-light)}
+.opt-fig{width:88px;min-height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--bg-2);border-right:.5px solid var(--border)}
+.opt.sel .opt-fig{background:var(--green-mid);border-right-color:var(--green)}
+.opt-body{flex:1;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.opt-circle{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border-md);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+.opt.sel .opt-circle{background:var(--green);border-color:var(--green)}
+.opt-dot{width:7px;height:7px;border-radius:50%;background:#fff;display:none}
+.opt.sel .opt-dot{display:block}
+.opt-text{font-size:14px;color:var(--text);line-height:1.45}
+.opt-sev{font-size:11px;color:var(--text-muted);margin-top:2px}
+
+/* nav */
+.nav{display:flex;gap:8px;justify-content:flex-end;margin-top:1.5rem}
+.btn-back{background:transparent;border:.5px solid var(--border-md);color:var(--text-muted);border-radius:var(--radius-sm);padding:10px 20px;cursor:pointer;font-size:14px;font-family:inherit;transition:background .15s}
+.btn-back:hover{background:var(--bg-2)}
+.btn-next{background:var(--green);border:none;color:#fff;border-radius:var(--radius-sm);padding:10px 28px;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;transition:opacity .15s,transform .1s}
+.btn-next:hover{opacity:.9}
+.btn-next:active{transform:scale(.98)}
+.btn-next:disabled{background:var(--bg-2);color:var(--text-hint);cursor:default;transform:none}
+
+/* result */
+.result-verdict{border-radius:var(--radius);padding:1.25rem;text-align:center;margin-bottom:1rem}
+.v-ok{background:var(--green-light);border:.5px solid var(--green)}
+.v-warn{background:var(--amber-light);border:.5px solid var(--amber)}
+.v-danger{background:var(--red-light);border:.5px solid var(--red)}
+.v-icon{font-size:32px;margin-bottom:.5rem}
+.v-title{font-size:18px;font-weight:700;margin-bottom:.35rem;letter-spacing:-.02em}
+.v-ok .v-title{color:var(--green-dark)}.v-warn .v-title{color:var(--amber-dark)}.v-danger .v-title{color:var(--red-dark)}
+.v-desc{font-size:13px;line-height:1.65}
+.v-ok .v-desc{color:var(--green-dark)}.v-warn .v-desc{color:var(--amber-dark)}.v-danger .v-desc{color:var(--red-dark)}
+.score-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:.5px solid var(--border);font-size:14px}
+.score-row:last-child{border-bottom:none}
+.score-label{color:var(--text-muted)}.score-val{font-weight:600;color:var(--text)}
+.btn-restart{width:100%;background:transparent;border:.5px solid var(--border-md);color:var(--text);border-radius:var(--radius-sm);padding:12px;cursor:pointer;font-size:14px;font-family:inherit;margin-top:.5rem;transition:background .15s}
+.btn-restart:hover{background:var(--bg-2)}
+
+/* footer */
+.site-footer{text-align:center;margin-top:2.5rem;padding-top:1.5rem;border-top:.5px solid var(--border)}
+.site-footer p{font-size:12px;color:var(--text-hint);line-height:1.8}
+.site-footer a{color:var(--text-muted);text-decoration:underline;text-underline-offset:2px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="site-header">
+  <h1>我が家の擁壁チェック</h1>
+  <p>目視で確認できる擁壁の安全度診断</p>
+</header>
+
+<div class="pbar-wrap"><div class="pbar-fill" id="pb" style="width:10%"></div></div>
+
+<!-- Step 0: intro -->
+<div class="step active" id="s0">
+  <div class="card">
+    <div class="step-title">はじめに</div>
+    <div class="step-desc">自宅の擁壁（土地の崖を支える壁）の安全度を目視で簡単に確認できます。図を見ながら選ぶだけで、3段階の危険度を自動判定します。</div>
+    <div class="box-warn"><p><strong>注意：</strong>このチェックは住民向けの概略判定です。「やや不安定」「危険性が高い」と判定された場合は、最寄りの自治体にご相談ください。また、擁壁の高さが1m以下の場合はチェック対象外です。</p></div>
+    <div class="nav"><button class="btn-next" onclick="go(1)">チェックを始める →</button></div>
+  </div>
+</div>
+
+<!-- Step 1: type -->
+<div class="step" id="s1">
+  <div class="step-badge">ステップ 1 / 4</div>
+  <div class="step-title">擁壁のタイプ確認</div>
+  <div class="step-desc">外観を見てタイプを選んでください。</div>
+  <div class="box-ng" id="ng" style="display:none"><p><strong>⚠ このタイプはチェック対象外です。</strong><br>構造上の問題がある可能性があるため、専門家への相談をお勧めします。変状が見られる場合は早急な対応が必要です。</p></div>
+  <div class="opts">
+    <button class="opt" onclick="selType(0,'石・ブロック積み')">
+      <div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="8,56 24,10 62,10 62,56" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><line x1="8" y1="56" x2="62" y2="56" stroke="#888780" stroke-width="1"/><line x1="19" y1="42" x2="61" y2="42" stroke="#5F5E5A" stroke-width=".8"/><line x1="14" y1="28" x2="60" y2="28" stroke="#5F5E5A" stroke-width=".8"/><line x1="34" y1="10" x2="34" y2="56" stroke="#5F5E5A" stroke-width=".5"/><line x1="48" y1="10" x2="48" y2="56" stroke="#5F5E5A" stroke-width=".5"/><circle cx="55" cy="49" r="3" fill="none" stroke="#378ADD" stroke-width="1.2"/><line x1="58" y1="49" x2="65" y2="49" stroke="#378ADD" stroke-width="1"/><text x="14" y="20" font-size="8" fill="#444441" font-family="sans-serif">石積み</text></svg></div>
+      <div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">石積み・コンクリートブロック積み</div><div class="opt-sev">石やブロックを積み上げた壁。水抜き穴がある。</div></div></div>
+    </button>
+    <button class="opt" onclick="selType(1,'重力式コンクリート')">
+      <div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,56 22,8 54,8 54,56" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><line x1="10" y1="56" x2="54" y2="56" stroke="#888780" stroke-width="1"/><rect x="22" y="8" width="32" height="3" fill="#888780"/><circle cx="47" cy="42" r="3" fill="none" stroke="#378ADD" stroke-width="1.2"/><line x1="50" y1="42" x2="58" y2="42" stroke="#378ADD" stroke-width="1"/><text x="12" y="36" font-size="8" fill="#444441" font-family="sans-serif">天端40cm</text></svg></div>
+      <div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">重力式コンクリート（天端幅 約40cm）</div><div class="opt-sev">無筋コンクリート。上端が太い。</div></div></div>
+    </button>
+    <button class="opt" onclick="selType(2,'鉄筋コンクリートL型')">
+      <div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><rect x="30" y="8" width="14" height="46" rx="2" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="14" y="50" width="56" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><circle cx="52" cy="34" r="3" fill="none" stroke="#378ADD" stroke-width="1.2"/><line x1="55" y1="34" x2="63" y2="34" stroke="#378ADD" stroke-width="1"/><text x="8" y="24" font-size="8" fill="#444441" font-family="sans-serif">薄い壁</text><text x="34" y="7" font-size="9" fill="#444441" font-family="sans-serif">L型</text></svg></div>
+      <div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">鉄筋コンクリートL型（天端幅 20〜30cm）</div><div class="opt-sev">L字型の薄いコンクリート壁</div></div></div>
+    </button>
+    <button class="opt" onclick="selType(99,'対象外タイプ')">
+      <div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,56 20,8 46,8 46,56" fill="#F4C0D1" stroke="#D4537E" stroke-width="1"/><polygon points="46,56 48,28 66,28 66,56" fill="#F4C0D1" stroke="#D4537E" stroke-width="1"/><text x="12" y="36" font-size="8" fill="#993556" font-family="sans-serif">2段など</text><text x="12" y="60" font-size="8" fill="#993556" font-family="sans-serif">専門家へ</text></svg></div>
+      <div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">空石積み・増し積み・2段・張出し床版付き</div><div class="opt-sev">→ 専門家への相談が必要なタイプ</div></div></div>
+    </button>
+  </div>
+  <div class="nav">
+    <button class="btn-back" onclick="go(0)">← 戻る</button>
+    <button class="btn-next" id="n1" onclick="go(2)" disabled>次へ →</button>
+  </div>
+</div>
+
+<!-- Step 2: environment -->
+<div class="step" id="s2">
+  <div class="step-badge">ステップ 2 / 4</div>
+  <div class="step-title">周辺環境のチェック（Ａ点）</div>
+  <div class="step-desc">各項目で当てはまるものを1つ選んでください。</div>
+
+  <div class="q-label">① 水抜き穴の状態</div>
+  <div class="opts" id="qd">
+    <button class="opt" onclick="selQ('d',0,0)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,56 24,12 60,12 60,56" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><circle cx="54" cy="48" r="4" fill="none" stroke="#378ADD" stroke-width="1.5"/><line x1="58" y1="48" x2="68" y2="48" stroke="#378ADD" stroke-width="1.5"/><path d="M14 8 Q20 4 28 8" fill="none" stroke="#97C459" stroke-width="1.5"/><line x1="14" y1="8" x2="14" y2="14" stroke="#97C459" stroke-width="1"/><text x="30" y="9" font-size="8" fill="#3B6D11" font-family="sans-serif">排水良好</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">水抜き穴あり、地盤の排水も良好</div></div></div></button>
+    <button class="opt" onclick="selQ('d',1,1.0)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,56 24,12 60,12 60,56" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><circle cx="54" cy="48" r="4" fill="none" stroke="#378ADD" stroke-width="1.5"/><line x1="58" y1="48" x2="68" y2="48" stroke="#378ADD" stroke-width="1.5"/><path d="M14 4 L30 12 M20 4 L36 12" stroke="#85B7EB" stroke-width="1.5" stroke-dasharray="2 2"/><text x="28" y="6" font-size="8" fill="#185FA5" font-family="sans-serif">雨水浸透</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">水抜き穴はあるが、地盤に雨水が浸透しやすい</div></div></div></button>
+    <button class="opt" onclick="selQ('d',2,2.0)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,56 24,12 60,12 60,56" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><line x1="60" y1="48" x2="70" y2="48" stroke="#888780" stroke-width="1" stroke-dasharray="2 2"/><text x="44" y="50" font-size="9" fill="#A32D2D" font-family="sans-serif">穴なし</text><path d="M14 4 L28 12 M18 4 L32 12 M22 4 L36 12" stroke="#85B7EB" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M22 36 L40 56" stroke="#378ADD" stroke-width="1.5" stroke-dasharray="3 2"/><text x="6" y="62" font-size="8" fill="#185FA5" font-family="sans-serif">水位↑</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">水抜き穴がない（または基準未満）</div></div></div></button>
+  </div>
+
+  <div class="q-label">② 水のしみ出し</div>
+  <div class="opts" id="qw">
+    <button class="opt" onclick="selQ('w',0,0)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,56 24,12 60,12 60,56" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><circle cx="34" cy="26" r="6" fill="#EF9F27" opacity=".7"/><text x="26" y="44" font-size="9" fill="#3B6D11" font-family="sans-serif" text-anchor="middle">乾燥</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">壁面が乾いている</div></div></div></button>
+    <button class="opt" onclick="selQ('w',1,0.5)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,56 24,12 60,12 60,56" fill="#B5D4F4" stroke="#888780" stroke-width="1"/><text x="34" y="38" font-size="9" fill="#0C447C" font-family="sans-serif" text-anchor="middle">湿潤</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">常に壁面が湿っている</div></div></div></button>
+    <button class="opt" onclick="selQ('w',2,1.0)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,56 24,12 60,12 60,56" fill="#B5D4F4" stroke="#888780" stroke-width="1"/><path d="M38 28 Q36 34 38 40 Q40 46 38 52" stroke="#185FA5" stroke-width="2" fill="none"/><path d="M46 24 Q44 32 46 40 Q48 48 46 54" stroke="#185FA5" stroke-width="2" fill="none"/><text x="60" y="40" font-size="9" fill="#185FA5" font-family="sans-serif">流出</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">水がしみ出し・流出している</div></div></div></button>
+  </div>
+
+  <div class="q-label">③ 排水溝・排水施設</div>
+  <div class="opts" id="qi">
+    <button class="opt" onclick="selQ('i',0,0)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,52 22,10 58,10 58,52" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M6 58 L72 58" stroke="#3B6D11" stroke-width="2" stroke-linecap="round"/><text x="34" y="36" font-size="9" fill="#3B6D11" font-family="sans-serif" text-anchor="middle">正常</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">排水施設は良好</div></div></div></button>
+    <button class="opt" onclick="selQ('i',1,0.5)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,52 22,10 58,10 58,52" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M6 58 L32 56 L38 60 L72 58" stroke="#BA7517" stroke-width="2" stroke-linecap="round"/><text x="36" y="36" font-size="8" fill="#854F0B" font-family="sans-serif">ずれ</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">排水溝にずれ・破損、または地盤にひびがある</div></div></div></button>
+    <button class="opt" onclick="selQ('i',2,1.0)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,52 22,10 58,10 58,52" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M6 58 L32 56 L38 60 L72 58" stroke="#BA7517" stroke-width="2" stroke-linecap="round"/><path d="M34 20 L30 40" stroke="#E24B4A" stroke-width="1.5" stroke-linecap="round"/><path d="M44 16 L40 38" stroke="#E24B4A" stroke-width="1.5" stroke-linecap="round"/><path d="M30 40 L30 55" stroke="#378ADD" stroke-width="1.5" stroke-dasharray="2 2"/><text x="56" y="30" font-size="8" fill="#A32D2D" font-family="sans-serif">水漏れ</text></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">上記＋壁のひびから水がしみ出し、地面にへこみも</div></div></div></button>
+    <button class="opt" onclick="selQ('i',3,1.5)"><div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64"><polygon points="10,52 22,10 58,10 58,52" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><circle cx="52" cy="44" r="4" fill="#F09595" stroke="#E24B4A" stroke-width="1"/><line x1="52" y1="40" x2="52" y2="36" stroke="#E24B4A" stroke-width="1.5"/><text x="57" y="26" font-size="8" fill="#A32D2D" font-family="sans-serif">詰まり</text><path d="M57 27 L54 38" stroke="#A32D2D" stroke-width=".7" fill="none"/></svg></div><div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div><div><div class="opt-text">上記＋水抜き穴の詰まり・破損で排水機能が失われた</div></div></div></button>
+  </div>
+
+  <div class="nav">
+    <button class="btn-back" onclick="go(1)">← 戻る</button>
+    <button class="btn-next" id="n2" onclick="go(3)" disabled>次へ →</button>
+  </div>
+</div>
+
+<!-- Step 3: deformation -->
+<div class="step" id="s3">
+  <div class="step-badge">ステップ 3 / 4</div>
+  <div class="step-title">壁の変状チェック（Ｂ点）</div>
+  <div class="step-desc">図を参考に、擁壁のひび・ずれ・傾きを確認してください。各項目で最も当てはまるものを選んでください。</div>
+  <div id="dqs"></div>
+  <div class="nav">
+    <button class="btn-back" onclick="go(2)">← 戻る</button>
+    <button class="btn-next" id="n3" onclick="calcResult()" disabled>判定する →</button>
+  </div>
+</div>
+
+<!-- Result -->
+<div class="step" id="sr">
+  <div class="step-badge">判定結果</div>
+  <div class="step-title">あなたの擁壁の安全度</div>
+  <div id="result-area" style="margin-bottom:1rem"></div>
+  <div class="card">
+    <div class="score-row"><span class="score-label">擁壁タイプ</span><span class="score-val" id="r-type">-</span></div>
+    <div class="score-row"><span class="score-label">環境点（Ａ）</span><span class="score-val" id="r-a">-</span></div>
+    <div class="score-row"><span class="score-label">変状点（Ｂ）</span><span class="score-val" id="r-b">-</span></div>
+    <div class="score-row"><span class="score-label">総評点（Ａ＋Ｂ）</span><span class="score-val" id="r-tot">-</span></div>
+  </div>
+  <button class="btn-restart" onclick="restart()">最初からやり直す</button>
+</div>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <p>このアプリは国土交通省発行の<br>
+  「<a href="https://www.mlit.go.jp/toshi/content/001466510.pdf" target="_blank" rel="noopener">我が家の擁壁チェックシート（案）</a>」<br>
+  をもとに作成しました。</p>
+  <p style="margin-top:.5rem">判定はあくまで概略です。詳細な調査は専門家にご相談ください。</p>
+</footer>
+
+</div><!-- /page -->
+
+<script>
+var wt=-1,wn='',sc={d:-1,w:-1,i:-1},ds={},da=0,dt=0;
+
+var defs={
+  0:[
+    {id:'ch',lbl:'① 横方向のひび割れ（横クラック）',opts:[
+      {t:'なし',pts:0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/>'},
+      {t:'目地部に沿って水平のひびがある',pts:3.5,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><line x1="18" y1="38" x2="62" y2="36" stroke="#E24B4A" stroke-width="1.5" stroke-linecap="round"/><line x1="16" y1="26" x2="62" y2="24" stroke="#E24B4A" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 2"/>'},
+      {t:'目地部・石自体にも水平のひびがある',pts:5.0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><line x1="18" y1="38" x2="62" y2="36" stroke="#E24B4A" stroke-width="2" stroke-linecap="round"/><line x1="16" y1="26" x2="62" y2="24" stroke="#E24B4A" stroke-width="1.5" stroke-linecap="round"/><line x1="30" y1="26" x2="30" y2="40" stroke="#E24B4A" stroke-width="1"/><line x1="46" y1="25" x2="46" y2="39" stroke="#E24B4A" stroke-width="1"/>'},
+      {t:'ひびが大きく開いている',pts:6.5,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><line x1="18" y1="38" x2="62" y2="36" stroke="#E24B4A" stroke-width="2.5" stroke-linecap="round"/><line x1="16" y1="26" x2="62" y2="24" stroke="#E24B4A" stroke-width="2" stroke-linecap="round"/><text x="15" y="50" font-size="9" fill="#A32D2D" font-family="sans-serif">開き大</text>'}
+    ]},
+    {id:'cv',lbl:'② 縦・斜めのひび割れ',opts:[
+      {t:'なし',pts:0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/>'},
+      {t:'積石に沿って縦・斜めのひびがある',pts:2.0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M38 12 L36 54" stroke="#E24B4A" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M52 12 L50 54" stroke="#E24B4A" stroke-width="1" fill="none" stroke-dasharray="3 2"/>'},
+      {t:'ひびの幅が大きく隙間ができている',pts:3.5,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M38 12 L35 54" stroke="#E24B4A" stroke-width="2.5" fill="none" stroke-linecap="round"/>'},
+      {t:'ひびを境に前後・上下にずれている',pts:5.0,svg:'<polygon points="10,54 24,10 44,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="44,10 64,10 64,30" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M44 10 L64 30" stroke="#E24B4A" stroke-width="2" fill="none" stroke-linecap="round"/>'}
+    ]},
+    {id:'cc',lbl:'③ コーナーのひび割れ',opts:[
+      {t:'なし',pts:0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/>'},
+      {t:'斜め方向にひびがある',pts:2.5,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M58 10 L64 30" stroke="#E24B4A" stroke-width="1.5" fill="none" stroke-linecap="round"/>'},
+      {t:'ひびがあり、水のしみ出し跡がある',pts:4.0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M58 10 L64 30" stroke="#E24B4A" stroke-width="1.5" fill="none"/><path d="M62 28 Q64 36 62 44" stroke="#85B7EB" stroke-width="1.5" fill="none"/>'},
+      {t:'ひびがあり、ずれが生じている',pts:5.5,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M58 10 L64 30" stroke="#E24B4A" stroke-width="2" fill="none"/><rect x="64" y="28" width="10" height="22" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'}
+    ]},
+    {id:'mh',lbl:'④ 水平移動（前後のずれ）',opts:[
+      {t:'なし',pts:0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/>'},
+      {t:'目地部に5mm未満の前後ずれ',pts:3.0,svg:'<polygon points="10,54 24,10 64,10 64,38" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="12,54 20,38 66,38 66,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><text x="36" y="34" font-size="8" fill="#854F0B" font-family="sans-serif" text-anchor="middle">ずれ小</text>'},
+      {t:'5mm〜2cm未満のずれ',pts:4.5,svg:'<polygon points="10,54 24,10 64,10 64,34" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="8,54 18,34 68,34 68,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><line x1="8" y1="34" x2="70" y2="34" stroke="#E24B4A" stroke-width="1.5"/>'},
+      {t:'2cm以上のずれ',pts:6.0,svg:'<polygon points="10,54 24,10 64,10 64,30" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="4,54 16,30 72,30 72,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><line x1="4" y1="30" x2="74" y2="30" stroke="#E24B4A" stroke-width="2"/><text x="38" y="46" font-size="8" fill="#A32D2D" font-family="sans-serif" text-anchor="middle">大きくずれ</text>'}
+    ]},
+    {id:'st',lbl:'⑤ 不同沈下（目地の開き）',opts:[
+      {t:'なし',pts:0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/>'},
+      {t:'5mm未満の上下ずれまたは左右の開き',pts:4.0,svg:'<polygon points="10,54 24,10 44,10 44,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="46,16 64,16 64,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><text x="44" y="36" font-size="8" fill="#854F0B" font-family="sans-serif">ずれ</text>'},
+      {t:'5mm〜2cm未満の開き',pts:5.5,svg:'<polygon points="10,54 24,10 44,10 44,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="48,20 66,20 66,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><line x1="44" y1="10" x2="68" y2="10" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="3 2"/>'},
+      {t:'2cm以上の開き',pts:7.0,svg:'<polygon points="10,54 24,10 44,10 44,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="52,24 70,24 70,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><text x="46" y="52" font-size="8" fill="#A32D2D" font-family="sans-serif">大</text>'}
+    ]},
+    {id:'co',lbl:'⑥ コーナー部の開き',opts:[
+      {t:'なし',pts:0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/>'},
+      {t:'わずかに開いている',pts:4.0,svg:'<polygon points="10,54 24,10 60,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="62,10 68,10 68,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'},
+      {t:'開きが拡大している',pts:5.5,svg:'<polygon points="10,54 24,10 58,10 62,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="64,10 72,10 72,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'},
+      {t:'さらに拡大しずれもある',pts:7.0,svg:'<polygon points="10,54 24,10 54,10 58,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="62,14 74,14 74,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><text x="12" y="30" font-size="8" fill="#A32D2D" font-family="sans-serif">崩壊危険</text>'}
+    ]},
+    {id:'bu',lbl:'⑦ ふくらみ',opts:[
+      {t:'なし',pts:0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/>'},
+      {t:'全体が前方へふくらんでいる',pts:4.5,svg:'<path d="M10 54 Q28 46 28 32 Q28 18 24 10 L64 10 L64 54 Z" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><path d="M10 54 Q28 46 28 32 Q28 18 24 10" fill="none" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="3 2"/>'},
+      {t:'ふくらみが大きく石に隙間がある',pts:6.0,svg:'<path d="M10 54 Q32 44 32 32 Q32 18 26 10 L64 10 L64 54 Z" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><line x1="10" y1="40" x2="32" y2="38" stroke="#E24B4A" stroke-width="1.5"/><line x1="14" y1="28" x2="30" y2="26" stroke="#E24B4A" stroke-width="1"/>'},
+      {t:'大きくふくらみ石の抜け落ちがある',pts:8.0,svg:'<path d="M10 54 Q36 42 36 32 Q36 18 28 10 L64 10 L64 54 Z" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><circle cx="20" cy="42" r="5" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><circle cx="22" cy="58" r="4" fill="#888780" stroke="#5F5E5A" stroke-width="1" opacity=".5"/><text x="28" y="58" font-size="8" fill="#A32D2D" font-family="sans-serif">落石</text>'}
+    ]},
+    {id:'ti',lbl:'⑧ 傾斜・折損',opts:[
+      {t:'なし',pts:0,svg:'<polygon points="10,54 24,10 64,10 64,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/>'},
+      {t:'わずかに前傾・後傾している',pts:5.0,svg:'<polygon points="14,54 22,10 62,10 66,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><line x1="8" y1="54" x2="72" y2="54" stroke="#888780" stroke-width="1"/><path d="M40 10 L40 54" stroke="#E24B4A" stroke-width=".8" stroke-dasharray="3 2"/>'},
+      {t:'明らかに前傾・後傾している',pts:6.5,svg:'<polygon points="20,54 22,10 60,10 72,54" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><line x1="10" y1="54" x2="78" y2="54" stroke="#888780" stroke-width="1"/><text x="58" y="34" font-size="9" fill="#A32D2D" font-family="sans-serif">傾斜!</text>'},
+      {t:'明らかに傾き、折損も見られる',pts:9.0,svg:'<polygon points="20,36 22,10 60,10 56,36" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><polygon points="28,54 24,36 58,36 70,54" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><line x1="20" y1="36" x2="70" y2="36" stroke="#E24B4A" stroke-width="2"/><text x="34" y="52" font-size="9" fill="#A32D2D" font-family="sans-serif">折損</text>'}
+    ]}
+  ],
+  1:[
+    {id:'ch',lbl:'① 横方向のひび割れ',opts:[
+      {t:'なし',pts:0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'},
+      {t:'継目で砂利がむき出し（部分的）',pts:3.0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><line x1="16" y1="28" x2="72" y2="28" stroke="#888780" stroke-width=".8"/><circle cx="36" cy="28" r="2" fill="#5F5E5A"/><circle cx="46" cy="28" r="2" fill="#5F5E5A"/><circle cx="56" cy="28" r="2" fill="#5F5E5A"/>'},
+      {t:'継目に沿ってひびが発生',pts:4.5,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M16 28 L72 26" stroke="#E24B4A" stroke-width="1.5" stroke-linecap="round"/><path d="M16 42 L72 40" stroke="#E24B4A" stroke-width="1" stroke-linecap="round" stroke-dasharray="4 2"/>'},
+      {t:'多数のひびまたは大きな斜めひびあり',pts:6.0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M16 28 L72 26" stroke="#E24B4A" stroke-width="2"/><path d="M26 8 L44 56" stroke="#E24B4A" stroke-width="1.5"/><path d="M52 8 L64 40" stroke="#E24B4A" stroke-width="1.5"/>'}
+    ]},
+    {id:'cv',lbl:'② 縦・斜めのひび割れ',opts:[
+      {t:'なし',pts:0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'},
+      {t:'鉛直方向に部分的にひびがある',pts:1.5,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M36 8 L36 40" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="3 2" fill="none"/>'},
+      {t:'鉛直方向に一定間隔でひびがある',pts:3.0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M30 8 L30 56" stroke="#E24B4A" stroke-width="1.2" fill="none"/><path d="M44 8 L44 56" stroke="#E24B4A" stroke-width="1.2" fill="none"/><path d="M58 8 L58 56" stroke="#E24B4A" stroke-width="1.2" fill="none"/>'},
+      {t:'一定間隔のひびあり＋さび汁が発生',pts:4.5,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M30 8 L30 56" stroke="#E24B4A" stroke-width="1.2" fill="none"/><path d="M44 8 L44 56" stroke="#E24B4A" stroke-width="1.2" fill="none"/><path d="M30 20 L28 40" stroke="#BA7517" stroke-width="2" stroke-linecap="round"/><path d="M44 20 L42 40" stroke="#BA7517" stroke-width="2" stroke-linecap="round"/>'}
+    ]},
+    {id:'cc',lbl:'③ コーナーのひび割れ',opts:[
+      {t:'なし',pts:0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'},
+      {t:'斜め方向にひびがある',pts:2.0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M56 8 L72 28" stroke="#E24B4A" stroke-width="1.5" fill="none"/>'},
+      {t:'ひびあり＋水のしみ出し跡',pts:3.5,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M56 8 L72 28" stroke="#E24B4A" stroke-width="1.5" fill="none"/><path d="M70 26 Q72 36 70 46" stroke="#85B7EB" stroke-width="1.5" fill="none"/>'},
+      {t:'ひびあり＋ずれが生じている',pts:5.0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><path d="M56 8 L72 28" stroke="#E24B4A" stroke-width="2" fill="none"/><rect x="70" y="28" width="10" height="28" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'}
+    ]},
+    {id:'mh',lbl:'④ 水平移動（前後のずれ）',opts:[
+      {t:'なし',pts:0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'},
+      {t:'5mm未満の前後ずれ',pts:2.5,svg:'<rect x="16" y="8" width="56" height="24" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="18" y="32" width="56" height="24" rx="3" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'5mm〜2cm未満のずれ',pts:4.0,svg:'<rect x="16" y="8" width="56" height="24" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="22" y="32" width="56" height="24" rx="3" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="16" y1="32" x2="78" y2="32" stroke="#E24B4A" stroke-width="1.5"/>'},
+      {t:'2cm以上のずれ',pts:5.5,svg:'<rect x="10" y="8" width="56" height="24" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="26" y="32" width="56" height="24" rx="3" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="10" y1="32" x2="82" y2="32" stroke="#E24B4A" stroke-width="2"/>'}
+    ]},
+    {id:'st',lbl:'⑤ 不同沈下（目地の開き）',opts:[
+      {t:'なし',pts:0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'},
+      {t:'5mm未満の開き',pts:3.5,svg:'<rect x="16" y="8" width="26" height="48" rx="2" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="46" y="12" width="26" height="44" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'5mm〜2cm未満の開き',pts:5.0,svg:'<rect x="16" y="8" width="26" height="48" rx="2" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="48" y="16" width="26" height="40" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="42" y1="8" x2="48" y2="8" stroke="#E24B4A" stroke-width="1.5" stroke-linecap="round"/>'},
+      {t:'2cm以上の開き',pts:6.5,svg:'<rect x="10" y="8" width="26" height="48" rx="2" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="52" y="20" width="26" height="36" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="36" y1="8" x2="52" y2="20" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="3 2"/>'}
+    ]},
+    {id:'ti',lbl:'⑥ 傾斜・折損',opts:[
+      {t:'なし',pts:0,svg:'<rect x="16" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/>'},
+      {t:'わずかに前傾・後傾している',pts:4.5,svg:'<rect x="18" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1" transform="rotate(4,44,32)"/><line x1="10" y1="56" x2="78" y2="56" stroke="#888780" stroke-width="1"/>'},
+      {t:'明らかに前傾・後傾している',pts:6.0,svg:'<rect x="20" y="8" width="56" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1" transform="rotate(9,44,32)"/><line x1="8" y1="56" x2="80" y2="56" stroke="#888780" stroke-width="1"/><text x="56" y="26" font-size="9" fill="#A32D2D" font-family="sans-serif">傾斜!</text>'},
+      {t:'明らかに傾き、折損も見られる',pts:8.5,svg:'<rect x="20" y="8" width="56" height="22" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1" transform="rotate(9,44,18)"/><rect x="14" y="38" width="56" height="18" rx="3" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="10" y1="38" x2="76" y2="38" stroke="#E24B4A" stroke-width="2"/>'}
+    ]}
+  ],
+  2:[
+    {id:'ch',lbl:'① 横方向のひび割れ',opts:[
+      {t:'なし',pts:0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'継目で砂利がむき出し（部分的）',pts:2.5,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="26" y1="28" x2="40" y2="28" stroke="#888780" stroke-width=".8"/><circle cx="30" cy="28" r="1.5" fill="#5F5E5A"/><circle cx="36" cy="28" r="1.5" fill="#5F5E5A"/>'},
+      {t:'継目に沿ってひびが発生',pts:4.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M26 28 L40 26" stroke="#E24B4A" stroke-width="1.5" stroke-linecap="round"/>'},
+      {t:'多数のひびまたは大きな斜めひびあり',pts:5.5,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M26 20 L40 18" stroke="#E24B4A" stroke-width="1.5"/><path d="M26 34 L40 32" stroke="#E24B4A" stroke-width="1.5"/><path d="M28 6 L38 50" stroke="#E24B4A" stroke-width="1.2" stroke-dasharray="3 2"/>'}
+    ]},
+    {id:'cv',lbl:'② 縦・斜めのひび割れ',opts:[
+      {t:'なし',pts:0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'鉛直方向に部分的にひびがある',pts:1.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M33 6 L33 32" stroke="#E24B4A" stroke-width="1.2" stroke-dasharray="3 2" fill="none"/>'},
+      {t:'鉛直方向に一定間隔でひびがある',pts:2.5,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M29 6 L29 56" stroke="#E24B4A" stroke-width="1" fill="none"/><path d="M37 6 L37 56" stroke="#E24B4A" stroke-width="1" fill="none"/>'},
+      {t:'一定間隔のひびあり＋さび汁が発生',pts:4.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M29 6 L29 56" stroke="#E24B4A" stroke-width="1" fill="none"/><path d="M37 6 L37 56" stroke="#E24B4A" stroke-width="1" fill="none"/><path d="M29 18 L27 38" stroke="#BA7517" stroke-width="2" stroke-linecap="round"/>'}
+    ]},
+    {id:'cc',lbl:'③ コーナーのひび割れ',opts:[
+      {t:'なし',pts:0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'斜め方向にひびがある',pts:1.5,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M26 6 L12 28" stroke="#E24B4A" stroke-width="1.5" fill="none"/>'},
+      {t:'ひびあり＋水のしみ出し跡',pts:3.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M26 6 L12 28" stroke="#E24B4A" stroke-width="1.5" fill="none"/><path d="M13 26 Q10 34 12 42" stroke="#85B7EB" stroke-width="1.5" fill="none"/>'},
+      {t:'ひびあり＋ずれが生じている',pts:4.5,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M26 6 L12 28" stroke="#E24B4A" stroke-width="2" fill="none"/><rect x="2" y="28" width="12" height="22" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'}
+    ]},
+    {id:'mh',lbl:'④ 水平移動（前後のずれ）',opts:[
+      {t:'なし',pts:0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'5mm未満の前後ずれ',pts:2.0,svg:'<rect x="26" y="6" width="14" height="30" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="28" y="36" width="14" height="22" rx="3" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'5mm〜2cm未満のずれ',pts:3.5,svg:'<rect x="26" y="6" width="14" height="30" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="30" y="36" width="14" height="22" rx="3" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="26" y1="36" x2="44" y2="36" stroke="#E24B4A" stroke-width="1.5"/>'},
+      {t:'2cm以上のずれ',pts:5.0,svg:'<rect x="26" y="6" width="14" height="30" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="34" y="36" width="14" height="22" rx="3" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="26" y1="36" x2="48" y2="36" stroke="#E24B4A" stroke-width="2"/>'}
+    ]},
+    {id:'st',lbl:'⑤ 不同沈下（目地の開き）',opts:[
+      {t:'なし',pts:0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'5mm未満の開き',pts:3.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="52" width="30" height="8" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><rect x="46" y="56" width="30" height="8" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'5mm〜2cm未満の開き',pts:4.5,svg:'<rect x="26" y="6" width="14" height="48" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="30" height="8" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><rect x="46" y="58" width="30" height="8" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="42" y1="50" x2="46" y2="58" stroke="#E24B4A" stroke-width="1.5" stroke-dasharray="2 2"/>'},
+      {t:'2cm以上の開き',pts:6.0,svg:'<rect x="26" y="6" width="14" height="44" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="46" width="28" height="8" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><rect x="48" y="60" width="28" height="8" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'}
+    ]},
+    {id:'co',lbl:'⑥ コーナー部の開き',opts:[
+      {t:'なし',pts:0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'わずかにずれている',pts:3.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="14" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'開きが拡大している',pts:4.5,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="18" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="12" y1="50" x2="82" y2="50" stroke="#E24B4A" stroke-width="1.5"/>'},
+      {t:'さらに拡大しずれもある',pts:6.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="24" y="52" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="12" y1="52" x2="88" y2="52" stroke="#E24B4A" stroke-width="2"/>'}
+    ]},
+    {id:'ti',lbl:'⑦ 傾斜・折損',opts:[
+      {t:'なし',pts:0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'明らかに前傾・後傾している',pts:4.0,svg:'<rect x="24" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1" transform="rotate(6,31,32)"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'目視ではっきりわかる状態',pts:5.5,svg:'<rect x="22" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1" transform="rotate(12,29,32)"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><text x="44" y="28" font-size="9" fill="#A32D2D" font-family="sans-serif">傾斜!</text>'},
+      {t:'明らかに傾き、折損も見られる',pts:8.0,svg:'<rect x="22" y="6" width="14" height="24" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1" transform="rotate(12,29,18)"/><rect x="18" y="36" width="14" height="20" rx="3" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="12" y1="36" x2="46" y2="36" stroke="#E24B4A" stroke-width="2"/>'}
+    ]},
+    {id:'ru',lbl:'⑧ 鉄筋の腐食',opts:[
+      {t:'なし',pts:0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/>'},
+      {t:'広範囲に短いひびが発生',pts:4.5,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="27" y1="14" x2="39" y2="14" stroke="#E24B4A" stroke-width="1"/><line x1="27" y1="22" x2="39" y2="22" stroke="#E24B4A" stroke-width="1"/><line x1="27" y1="30" x2="39" y2="30" stroke="#E24B4A" stroke-width="1"/><line x1="29" y1="12" x2="29" y2="34" stroke="#E24B4A" stroke-width="1"/><line x1="36" y1="12" x2="36" y2="34" stroke="#E24B4A" stroke-width="1"/>'},
+      {t:'ひびあり＋さび汁も認められる',pts:6.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><line x1="27" y1="14" x2="39" y2="14" stroke="#E24B4A" stroke-width="1"/><line x1="27" y1="24" x2="39" y2="24" stroke="#E24B4A" stroke-width="1"/><line x1="29" y1="12" x2="29" y2="32" stroke="#E24B4A" stroke-width="1"/><path d="M29 24 L27 42" stroke="#BA7517" stroke-width="2" stroke-linecap="round"/>'},
+      {t:'広範囲のひびあり＋コンクリート剥離・鉄筋腐食',pts:8.0,svg:'<rect x="26" y="6" width="14" height="52" rx="3" fill="#B4B2A9" stroke="#888780" stroke-width="1"/><rect x="12" y="50" width="64" height="10" rx="2" fill="#888780" stroke="#5F5E5A" stroke-width="1"/><path d="M26 14 L40 12 L38 30 L26 32 Z" fill="#F09595" stroke="#E24B4A" stroke-width="1"/><line x1="28" y1="16" x2="38" y2="28" stroke="#BA7517" stroke-width="2"/><text x="42" y="28" font-size="8" fill="#A32D2D" font-family="sans-serif">剥離</text>'}
+    ]}
+  ]
+};
+
+function selType(t,n){
+  wt=t;wn=n;
+  document.querySelectorAll('#s1 .opt').forEach(function(b,i){b.classList.toggle('sel',i===t||(t===99&&i===3))});
+  document.getElementById('ng').style.display=(t===99)?'block':'none';
+  document.getElementById('n1').disabled=false;
+}
+function selQ(g,i,v){
+  sc[g]=v;
+  document.querySelectorAll('#q'+g+' .opt').forEach(function(b,j){b.classList.toggle('sel',j===i)});
+  document.getElementById('n2').disabled=!(sc.d>=0&&sc.w>=0&&sc.i>=0);
+}
+function buildDef(){
+  if(wt<0||wt>2)return;
+  var qs=defs[wt];dt=qs.length;da=0;ds={};
+  var h='';
+  qs.forEach(function(q,qi){
+    h+='<div class="q-label">'+q.lbl+'</div><div class="opts" id="dq'+qi+'">';
+    q.opts.forEach(function(o,oi){
+      h+='<button class="opt" onclick="selDef('+qi+','+oi+','+o.pts+')">'
+        +'<div class="opt-fig"><svg viewBox="0 0 88 64" width="88" height="64">'+o.svg+'</svg></div>'
+        +'<div class="opt-body"><div class="opt-circle"><div class="opt-dot"></div></div>'
+        +'<div><div class="opt-text">'+o.t+'</div>'
+        +(o.pts>0?'<div class="opt-sev">変状点 +'+o.pts.toFixed(1)+'</div>':'')
+        +'</div></div></button>';
+    });
+    h+='</div>';
+  });
+  document.getElementById('dqs').innerHTML=h;
+  document.getElementById('n3').disabled=true;
+}
+function selDef(qi,oi,v){
+  var was=ds.hasOwnProperty(qi);ds[qi]=v;
+  if(!was)da++;
+  document.querySelectorAll('#dq'+qi+' .opt').forEach(function(b,i){b.classList.toggle('sel',i===oi)});
+  document.getElementById('n3').disabled=(da<dt);
+}
+function calcResult(){
+  var A=Math.max(sc.d,sc.w,sc.i);
+  var B=0;Object.values(ds).forEach(function(v){if(v>B)B=v;});
+  var tot=+(A+B).toFixed(1);
+  document.getElementById('r-type').textContent=wn;
+  document.getElementById('r-a').textContent=A.toFixed(1)+'点';
+  document.getElementById('r-b').textContent=B.toFixed(1)+'点';
+  document.getElementById('r-tot').textContent=tot.toFixed(1)+'点';
+  var ra=document.getElementById('result-area');
+  if(tot<5){
+    ra.innerHTML='<div class="result-verdict v-ok"><div class="v-icon">○</div><div class="v-title">現状でほぼ安定した擁壁です</div><div class="v-desc">総評点 '+tot.toFixed(1)+'点（5.0点未満）。現時点では大きな問題は見られません。引き続き日常点検を続けましょう。</div></div>';
+  }else if(tot<9){
+    ra.innerHTML='<div class="result-verdict v-warn"><div class="v-icon">△</div><div class="v-title">やや不安定な擁壁です</div><div class="v-desc">総評点 '+tot.toFixed(1)+'点（5.0〜9.0点）。最寄りの自治体にご相談されることをお勧めします。</div></div>';
+  }else{
+    ra.innerHTML='<div class="result-verdict v-danger"><div class="v-icon">×</div><div class="v-title">危険性が高い擁壁です</div><div class="v-desc">総評点 '+tot.toFixed(1)+'点（9.0点以上）。危険な状態です。すぐに最寄りの自治体に相談し、専門家による詳細調査を受けてください。</div></div>';
+  }
+  go('r');
+}
+function go(n){
+  if(n===3)buildDef();
+  document.querySelectorAll('.step').forEach(function(s){s.classList.remove('active')});
+  var id=(n==='r')?'sr':'s'+n;
+  document.getElementById(id).classList.add('active');
+  var steps=['s0','s1','s2','s3','sr'];
+  var idx=steps.indexOf(id);
+  document.getElementById('pb').style.width=((idx+1)/steps.length*100).toFixed(0)+'%';
+  window.scrollTo(0,0);
+}
+function restart(){
+  wt=-1;wn='';sc={d:-1,w:-1,i:-1};ds={};da=0;
+  document.querySelectorAll('.opt').forEach(function(b){b.classList.remove('sel')});
+  document.getElementById('ng').style.display='none';
+  document.getElementById('n1').disabled=true;
+  document.getElementById('n2').disabled=true;
+  go(0);
+}
+</script>
+</body>
+</html>
